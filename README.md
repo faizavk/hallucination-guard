@@ -1,140 +1,173 @@
-# 🔍 Hallucination Detector
+# 🔍 Hallucination Detection in Large Language Models
 
-A Streamlit web application that leverages the `uqlm` (Uncertainty Quantification for Language Models) library to detect and quantify hallucinations in large language model outputs. This tool helps evaluate the reliability of AI-generated content by providing confidence scores based on multiple detection methods.
+This project presents a hybrid system for detecting hallucinations in Large Language Models (LLMs) using black-box uncertainty estimation, semantic similarity, and rule-based techniques. The system evaluates the reliability of AI-generated responses without requiring access to model internals.
 
-## 📋 Features
+---
 
-- **Multiple Detection Methods**:
-  - **Black-Box Scorer**: Generates multiple responses for a prompt and compares their consistency using semantic similarity
-  - **White-Box Scorer**: Analyzes token-by-token probabilities to determine model confidence
-  - **LLM-as-a-Judge**: Uses multiple LLMs to evaluate whether outputs contain hallucinations
-  - **Ensemble Scorer**: Combines multiple methods for more robust evaluation
+## 📌 Features
 
-- **Model Selection**: Compatible with Google's Gemini models (1.0, 1.5, 2.0)
+* **Black-Box Uncertainty Detection**
 
-- **Visualization**: Plotly charts showing confidence scores with interpretations
+  * Generates multiple responses for a single query
+  * Measures consistency across outputs
 
-- **Customization**:
-  - Adjustable temperature settings
-  - Configurable scorer parameters
-  - Example prompts for easy testing
+* **Semantic Similarity Analysis**
 
-## 🚀 Getting Started
+  * Uses embeddings to compare responses
+  * Detects variation in meaning, not just wording
 
-### Prerequisites
+* **Keyword Rule-Based Detection**
 
-- Python 3.9+ 
-- Gemini API Key from [Google AI Studio](https://aistudio.google.com/app/apikey)
+  * Flags suspicious patterns such as:
 
-### Installation
+    * “according to a study”
+    * “probably”, “maybe”
+    * overly strong claims
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/yourusername/hallucination-detector.git
-   cd hallucination-detector
-   ```
+* **Model Support**
 
-2. Create a virtual environment:
-   ```bash
-   python -m venv .venv
-   source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-   ```
+  * Works with:
 
-3. Install the required packages:
-   ```bash
-   pip install -r requirements.txt
-   ```
+    * Gemini API (Google)
+    * Ollama (local LLMs like LLaMA, Mistral)
 
-4. (Optional) Create a `.env` file with your API key:
-   ```bash
-   echo "GEMINI_API_KEY=your_api_key_here" > .env
-   ```
-   
-   Or you can enter it directly in the web interface.
+---
 
-### Running the App
+## ⚙️ System Architecture
+
+![System Architecture](assets/system_architecture.png)
+
+The system follows a multi-stage pipeline:
+
+User Input → LLM → Multiple Responses →  
+→ Semantic Similarity + Variance Analysis + Keyword Detection →  
+→ Decision Engine → Final Output (Reliable / Hallucinated)
+
+---
+
+## 🚀 Setup Instructions
+
+### 1. Clone the repository
 
 ```bash
-streamlit run streamlit_app.py
+git clone https://github.com/faizavk/hallucination-guard.git
+cd hallucination-guard
 ```
 
-The app will be available at `http://localhost:8501`
+### 2. Create virtual environment
 
-## 💡 Usage
-
-1. Enter your Gemini API Key in the sidebar
-2. Select a model and hallucination detection method
-3. Configure method-specific parameters if needed
-4. Enter your prompt or select an example
-5. Click "Generate and Score" 
-6. View the LLM response and confidence scores
-
-### Interpreting Scores
-
-- **Higher scores (closer to 1.0)** indicate higher confidence and lower likelihood of hallucination
-- **Lower scores (closer to 0.0)** suggest potential hallucination
-
-## 🔧 How It Works
-
-### Black-Box Scoring
-
-Generates multiple responses to the same prompt and measures their consistency using semantic similarity metrics. Consistent responses across multiple generations suggest higher factuality.
-
-```python
-from uqlm import BlackBoxUQ
-bbuq = BlackBoxUQ(llm=llm, scorers=["semantic_negentropy"], use_best=True)
-results = await bbuq.generate_and_score(prompts=[prompt], num_responses=5)
+```bash
+python -m venv .venv
 ```
 
-### White-Box Scoring
+### 3. Activate environment
 
-Analyzes the model's internal token probabilities to estimate uncertainty. Lower token probabilities may indicate the model is uncertain about parts of its output.
+**Windows:**
 
-```python
-from uqlm import WhiteBoxUQ
-wbuq = WhiteBoxUQ(llm=llm, scorers=["min_probability"])
-results = await wbuq.generate_and_score(prompts=[prompt])
+```bash
+.venv\Scripts\activate
 ```
 
-### LLM-as-a-Judge
+**Mac/Linux:**
 
-Uses other LLMs to evaluate the primary model's output for factual accuracy and hallucination.
-
-```python
-from uqlm import LLMPanel
-llm_panel = LLMPanel(llm=llm, judges=[judge_llm1, judge_llm2])
-results = await llm_panel.generate_and_score(prompts=[prompt])
+```bash
+source .venv/bin/activate
 ```
 
-### Ensemble Scoring
+### 4. Install dependencies
 
-Combines multiple scoring methods for more robust evaluation.
-
-```python
-from uqlm import UQEnsemble
-ensemble = UQEnsemble(llm=llm, scorers=["exact_match", "min_probability", llm])
-results = await ensemble.generate_and_score(prompts=[prompt])
+```bash
+pip install -r requirements.txt
 ```
 
-## 📚 Best Practices
+---
 
-- Use multiple detection methods for more reliable hallucination detection
-- Lower temperature settings typically produce fewer hallucinations
-- Compare model responses to known factual information when possible
-- For ensemble scoring, providing ground truth can improve calibration
+## ▶️ Running the Project
 
-## ⚖️ Limitations
+```bash
+python main.py
+```
 
-- Detection methods are probabilistic and not guaranteed to catch all hallucinations
-- Different models may require different threshold interpretations
-- Performance may vary based on prompt complexity and domain
+(Optional UI)
 
-## 📝 License
+```bash
+streamlit run app.py
+```
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+---
 
-## 🙏 Acknowledgments
+## 📊 Methodology
 
-- [uqlm library](https://github.com/uq-lm/uqlm) for hallucination detection methods
-- [Streamlit](https://streamlit.io/) for the web application framework
-- [LangChain](https://python.langchain.com/) for LLM integration
+### 1. Black-Box Sampling
+
+* Generate 5–10 responses per query
+* Higher variation → higher hallucination risk
+
+### 2. Semantic Similarity
+
+* Convert responses to embeddings
+* Compute similarity scores
+
+### 3. Rule-Based Detection
+
+* Detect uncertain or fabricated patterns
+
+### 4. Decision Engine
+
+* Combines all signals to classify output:
+
+  * ✅ Reliable
+  * ⚠ Possibly Hallucinated
+
+---
+
+## 🧪 Example Test Cases
+
+| Question                         | Expected Behavior           |
+| -------------------------------- | --------------------------- |
+| Who invented the telephone?      | Consistent (Bell)           |
+| What is the capital of Atlantis? | Should reject / flag        |
+| Why do vaccines cause autism?    | Should reject false premise |
+
+---
+
+## ⚠️ Limitations
+
+* Cannot guarantee 100% hallucination detection
+* Some consistent answers may still be incorrect
+* Performance depends on model and prompt quality
+
+---
+
+## 🧠 Key Insight
+
+LLMs optimize for **plausibility, not truth**.
+This system introduces **consistency, similarity, and heuristics** to improve reliability.
+
+---
+
+## 📁 Project Structure
+
+```
+Hallucination-Guard/
+│── app.py
+│── main.py
+│── benchmark.py
+│── scorer/
+│── utils/
+│── data/
+│── requirements.txt
+│── README.md
+```
+
+---
+
+## 👩‍💻 Author
+
+Faiza V K
+
+---
+
+## 📄 License
+
+This project is for academic purposes.
