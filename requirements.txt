@@ -1,0 +1,11 @@
+uqlm
+streamlit
+langchain-google-genai
+pandas
+plotly
+asyncio
+python-dotenv
+nest_asyncio
+datasets
+sentence-transformers
+langchain
